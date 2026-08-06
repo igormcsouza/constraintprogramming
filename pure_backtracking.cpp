@@ -2,12 +2,12 @@
 // Igor Souza 347208
 // A função bactracking recebe um Problema e um true/false para uso da função violation.
 
-#include "pch.h"
 #include <iostream>
 #include <fstream>
 #include <vector>
 #include <string>
 #include <stack>
+#include <climits>
 #include <time.h>
 
 using namespace std;
@@ -83,6 +83,7 @@ bool satisfiable(int lhs, Relation rel, int rhs) {
 	if (rel == LE) { return lhs <= rhs; }
 	if (rel == GT) { return lhs > rhs; }
 	if (rel == GE) { return lhs >= rhs; }
+	return false; // unreachable, all Relation values are handled above
 }
 
 void printOnFile(vector <Problem> &vector) {
@@ -147,7 +148,7 @@ Problem read_files() {
 	for (int interator = 0; interator < P.numberConstraints; interator++) {
 		string aux;
 		file >> aux;
-		if (aux == "LE") P.constraints[interator].relation = EQ;
+		if (aux == "EQ") P.constraints[interator].relation = EQ;
 		if (aux == "NE") P.constraints[interator].relation = NE;
 		if (aux == "LT") P.constraints[interator].relation = LT;
 		if (aux == "LE") P.constraints[interator].relation = LE;
@@ -180,8 +181,8 @@ bool violation(Problem &P) {
 	}
 
 	// Then, search if all of the not fixed domains are not important to solve a cons-est constraint
-	bool flag = true;
 	for (int cons = 0; cons < P.numberConstraints; cons++) { // Go through all the constraints
+		bool flag = true; // Reset per constraint, otherwise one irrelevant constraint disables all later checks
 		for (int index = 0; index < notFixed.size(); index++) {
 			if (P.constraints[cons].coeficients[notFixed[index]] != 0) flag = false;
 			// If the coeficient is 0, means the contraint doesn't need the variable to have the answer;
@@ -235,25 +236,33 @@ vector <Problem> backtracking(Problem &P, bool useViolation) {
 	int min = INT_MAX; // Min start with a infinity bigger enough to helps find how many interactions to
 	// find the first complete
 
-	while (myStack.size() != 0) {
+	// Process every node, including the last one popped off the stack. The previous version
+	// grabbed the next "copy" at the tail of each iteration and used stack emptiness as the
+	// loop condition, so the very last node popped was never actually examined (dropping
+	// whole solution branches). Now the loop condition only decides whether there's a next
+	// node to fetch after the current one is fully processed.
+	while (true) {
 		int firstNotFixed = variablesAreAllFixed(copy); // gets the first variable which domain is not fixed yet
 		// If all the domains are fixed, lets push into the solution the fixed variables
-		if (firstNotFixed == -1 && (useViolation || isViable(copy))){ // if it is true, or better, 
+		if (firstNotFixed == -1 && (useViolation || isViable(copy))){ // if it is true, or better,
 			// if suproblem P is viable, print in the result
-			result.push_back(copy); 
+			result.push_back(copy);
 			// The first case print in the sceen the number of interations to get a complete
-			if (min > count) { cout << endl << "Interactions to get a Complete Viable Solution: " 
+			if (min > count) { cout << endl << "Interactions to get a Complete Viable Solution: "
 				<< count << endl; min = count; }
 		}
-		else {
+		else if (firstNotFixed != -1) {
 			// if it's not complete, push into the vector the elements in the firstNotFixed's domain
 			for (int interetor = copy.domain[firstNotFixed].size() - 1; interetor >= 0; interetor--) {
 				myStack.push(fixIt(copy, firstNotFixed, copy.domain[firstNotFixed][interetor]));
 				// Push back with the elements fixed
 			}
 		}
-		while (useViolation && violation(myStack.top())) { myStack.pop(); } 
+		// otherwise: complete but infeasible dead end (only reachable when !useViolation), nothing to expand
+
+		while (useViolation && !myStack.empty() && violation(myStack.top())) { myStack.pop(); }
 		// Try to solve before had the question, isViable?
+		if (myStack.empty()) { break; }
 		copy = myStack.top(); count += 1;
 		myStack.pop();
 		cout << "\r" << count << " "; // Show in the screen the steps it is taking

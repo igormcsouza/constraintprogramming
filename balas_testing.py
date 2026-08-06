@@ -158,9 +158,9 @@ def goBalas(doA, doB):
     # São restrições violadas cuja melhor situação das variaveis livres não resolve a inviabilidade
     global Ccons
     Ccons.clear()
-    s = 0
 
     for i in restricoesVioladas:
+        s = 0
         for j in N2:
             s += min(0, A[i][j])
         if s > S[i]:
@@ -226,7 +226,7 @@ def goNext(J):
     for i in N2:
         s = 0
         for j in range(m):
-            s = min(0, S[j] - A[j][i])
+            s += min(0, S[j] - A[j][i])
         if s > bestS:
             bestV = i
             bestS = s
