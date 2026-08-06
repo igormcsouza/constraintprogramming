@@ -35,9 +35,7 @@ instances with more than a few dozen variables.
 
 ## Running the tests
 
-Each algorithm ships with its own test file. Both are also run automatically
-in CI on every push and pull request — see
-[`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
+Each algorithm ships with its own test file:
 
 ```bash
 # Python (Balas' algorithm)
